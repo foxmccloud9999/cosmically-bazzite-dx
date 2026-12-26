@@ -1,0 +1,15 @@
+# Build outputs & disk images
+output/
+*.qcow2
+*.iso
+*.raw
+*.img
+
+# Signing private key (never commit!)
+cosign.key
+
+# Local scratch / OS files
+.DS_Store
+*.swp
+*.swo
+*~

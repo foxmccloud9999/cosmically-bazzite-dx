@@ -1,0 +1,31 @@
+name: Clean Old GHCR Digests
+
+on:
+  schedule:
+    # Weekly cleanup every Tuesday at 07:00 UTC
+    - cron: '0 7 * * 2'
+  workflow_dispatch:
+
+permissions:
+  packages: write
+
+jobs:
+  cleanup:
+    name: Prune untagged ${{ matrix.image_name }} versions
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image_name:
+          - cosmically-bazzite-dx
+          - cosmically-bazzite-dx-nvidia
+
+    steps:
+      - name: Delete old untagged container versions
+        uses: actions/delete-package-versions@v5
+        with:
+          package-name: ${{ matrix.image_name }}
+          package-type: container
+          min-versions-to-keep: 5
+          ignore-versions: '^(stable|latest|[0-9]{8})$'
+          delete-only-untagged-versions: 'true'

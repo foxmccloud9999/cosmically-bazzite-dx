@@ -1,0 +1,4 @@
+disable plasmalogin.service
+disable sddm.service
+enable cosmic-greeter.service
+enable cosmic-greeter-daemon.service

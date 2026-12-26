@@ -1,0 +1,7 @@
+# bootc-image-builder configuration for local QCOW2 / raw VM testing ONLY.
+# Change the username and password before sharing or deploying anywhere.
+
+[[customizations.user]]
+name = "test"
+password = "test"
+groups = ["wheel"]

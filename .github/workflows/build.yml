@@ -1,0 +1,118 @@
+name: Build and Publish Images
+
+on:
+  schedule:
+    # Weekly build every Monday at 06:00 UTC
+    - cron: '0 6 * * 1'
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.image_name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image_name: cosmically-bazzite-dx
+            base_image: ghcr.io/ublue-os/bazzite-dx
+            base_tag: stable
+            image_variant: desktop
+          - image_name: cosmically-bazzite-dx-nvidia
+            base_image: ghcr.io/ublue-os/bazzite-dx-nvidia
+            base_tag: stable
+            image_variant: nvidia
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Maximize free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /usr/local/share/boost
+          sudo rm -rf /opt/hostedtoolcache/CodeQL
+          docker image prune --all --force || true
+          df -h
+
+      - name: Validate build scripts
+        run: bash -n build_files/*.sh
+
+      - name: Prepare image metadata
+        id: meta
+        run: |
+          OWNER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          DATE_TAG="$(date -u +%Y%m%d)"
+          echo "owner=${OWNER}" >> "${GITHUB_OUTPUT}"
+          echo "image_ref=ghcr.io/${OWNER}/${{ matrix.image_name }}" >> "${GITHUB_OUTPUT}"
+          echo "date_tag=${DATE_TAG}" >> "${GITHUB_OUTPUT}"
+
+      - name: Build container image with Podman
+        run: |
+          podman build \
+            --pull=newer \
+            --build-arg "BASE_IMAGE=${{ matrix.base_image }}" \
+            --build-arg "BASE_TAG=${{ matrix.base_tag }}" \
+            --build-arg "IMAGE_NAME=${{ matrix.image_name }}" \
+            --build-arg "IMAGE_VARIANT=${{ matrix.image_variant }}" \
+            -t "${{ steps.meta.outputs.image_ref }}:stable" \
+            -t "${{ steps.meta.outputs.image_ref }}:latest" \
+            -t "${{ steps.meta.outputs.image_ref }}:${{ steps.meta.outputs.date_tag }}" \
+            .
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Push images to GHCR
+        id: push
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          IMAGE_REF="${{ steps.meta.outputs.image_ref }}"
+          DATE_TAG="${{ steps.meta.outputs.date_tag }}"
+          podman push --digestfile=/tmp/digest.txt "${IMAGE_REF}:stable"
+          DIGEST="$(cat /tmp/digest.txt)"
+          podman push "${IMAGE_REF}:latest"
+          podman push "${IMAGE_REF}:${DATE_TAG}"
+          echo "digest=${DIGEST}" >> "${GITHUB_OUTPUT}"
+          echo "Pushed ${IMAGE_REF}@${DIGEST}"
+
+      - name: Install Cosign
+        if: github.event_name != 'pull_request'
+        uses: sigstore/cosign-installer@v3
+
+      - name: Sign pushed image digest
+        if: github.event_name != 'pull_request'
+        env:
+          SIGNING_SECRET: ${{ secrets.SIGNING_SECRET }}
+          COSIGN_PASSWORD: ""
+          COSIGN_YES: "true"
+        run: |
+          set -euo pipefail
+          if [[ -z "${SIGNING_SECRET}" ]]; then
+            echo "::notice::SIGNING_SECRET is not configured; skipping Cosign signing. See README.md for setup instructions."
+            exit 0
+          fi
+          IMAGE_REF="${{ steps.meta.outputs.image_ref }}"
+          DIGEST="${{ steps.push.outputs.digest }}"
+          echo "Signing ${IMAGE_REF}@${DIGEST}"
+          cosign sign --key env://SIGNING_SECRET "${IMAGE_REF}@${DIGEST}"
