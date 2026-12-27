@@ -68,6 +68,14 @@ STRIPPED_KDE=(
     kdebugsettings
     kjournald
     cosmic-store
+    gamescope-session
+    gamescope-session-steam
+    gamescope-session-ogui-steam
+    opengamepadui
+    steamdeck-kde-presets
+    steamdeck-dsp
+    jupiter-fan-control
+    jupiter-hw-support-btrfs
 )
 for pkg in "${STRIPPED_KDE[@]}"; do
     assert_absent "${pkg}"
@@ -102,9 +110,21 @@ if [[ ! -f /usr/share/wayland-sessions/cosmic.desktop ]]; then
     FAIL=1
 fi
 
-for f in /usr/share/wayland-sessions/plasma*.desktop /usr/share/xsessions/plasma*.desktop; do
+for f in /usr/share/wayland-sessions/plasma*.desktop \
+         /usr/share/xsessions/plasma*.desktop \
+         /usr/share/wayland-sessions/gamescope-session*.desktop; do
     if [[ -e "${f}" ]]; then
-        echo "ASSERT FAILED: Leftover Plasma session file exists: ${f}" >&2
+        echo "ASSERT FAILED: Leftover session file exists: ${f}" >&2
+        FAIL=1
+    fi
+done
+
+for f in /usr/share/applications/gamemode-nested.desktop \
+         /usr/bin/gamemode-nested \
+         /usr/bin/steamos-nested-desktop \
+         /usr/share/applications/steam/steamos-nested-desktop/steamos-nested-desktop.desktop; do
+    if [[ -e "${f}" ]]; then
+        echo "ASSERT FAILED: Leftover nested launcher exists: ${f}" >&2
         FAIL=1
     fi
 done
@@ -123,6 +143,87 @@ else
             FAIL=1
             ;;
     esac
+fi
+
+echo "Checking COSMIC dock favorites and Flatpak preinstall wiring..."
+COSMIC_FAVORITES="/usr/share/cosmic/com.system76.CosmicAppList/v1/favorites"
+if [[ ! -f "${COSMIC_FAVORITES}" ]]; then
+    echo "ASSERT FAILED: ${COSMIC_FAVORITES} is missing." >&2
+    FAIL=1
+else
+    if ! grep -q '"io\.github\.kolunmi\.Bazaar"' "${COSMIC_FAVORITES}"; then
+        echo "ASSERT FAILED: ${COSMIC_FAVORITES} does not pin io.github.kolunmi.Bazaar." >&2
+        FAIL=1
+    fi
+    if ! grep -q '"org\.mozilla\.firefox"' "${COSMIC_FAVORITES}"; then
+        echo "ASSERT FAILED: ${COSMIC_FAVORITES} does not pin org.mozilla.firefox." >&2
+        FAIL=1
+    fi
+    if grep -q '"com\.system76\.CosmicStore"' "${COSMIC_FAVORITES}"; then
+        echo "ASSERT FAILED: ${COSMIC_FAVORITES} still pins com.system76.CosmicStore." >&2
+        FAIL=1
+    fi
+fi
+
+if [[ ! -f /usr/share/flatpak/preinstall.d/10-cosmically-bazzite-dx.preinstall ]]; then
+    echo "ASSERT FAILED: /usr/share/flatpak/preinstall.d/10-cosmically-bazzite-dx.preinstall is missing." >&2
+    FAIL=1
+fi
+
+if [[ ! -L /etc/systemd/system/multi-user.target.wants/cosmically-bazzite-flatpak-preinstall.service ]]; then
+    echo "ASSERT FAILED: cosmically-bazzite-flatpak-preinstall.service is not enabled." >&2
+    FAIL=1
+fi
+
+echo "Checking COSMIC wallpapers, theme bundles, and default xkb_config..."
+COSMIC_BG_DEFAULT="/usr/share/cosmic/com.system76.CosmicBackground/v1/all"
+if [[ ! -f "${COSMIC_BG_DEFAULT}" ]]; then
+    echo "ASSERT FAILED: ${COSMIC_BG_DEFAULT} is missing." >&2
+    FAIL=1
+else
+    if grep -q '#true' "${COSMIC_BG_DEFAULT}"; then
+        echo "ASSERT FAILED: ${COSMIC_BG_DEFAULT} still contains invalid RON '#true'." >&2
+        FAIL=1
+    fi
+    if ! grep -q '/usr/share/backgrounds/cosmic/system76-cosmic-dark\.png' "${COSMIC_BG_DEFAULT}"; then
+        echo "ASSERT FAILED: ${COSMIC_BG_DEFAULT} does not reference system76-cosmic-dark.png." >&2
+        FAIL=1
+    fi
+fi
+
+for wp in /usr/share/backgrounds/cosmic/system76-cosmic-dark.png \
+          /usr/share/backgrounds/cosmic/system76-cosmic-light.png; do
+    if [[ ! -f "${wp}" ]]; then
+        echo "ASSERT FAILED: Missing wallpaper: ${wp}" >&2
+        FAIL=1
+    elif (( $(stat -c%s "${wp}") <= 100000 )); then
+        echo "ASSERT FAILED: Wallpaper appears to be a stub or LFS pointer: ${wp}" >&2
+        FAIL=1
+    fi
+done
+
+if grep -rq '^version https://git-lfs\.github\.com/spec/v1' /usr/share/backgrounds/cosmic; then
+    echo "ASSERT FAILED: Found unresolved Git LFS pointer file(s) in /usr/share/backgrounds/cosmic." >&2
+    FAIL=1
+fi
+
+if [[ ! -d /usr/share/cosmic/com.system76.CosmicThemeBundle.cosmic-dark.Package ]]; then
+    echo "ASSERT FAILED: Missing built-in COSMIC dark theme bundle." >&2
+    FAIL=1
+fi
+bundle_count="$(find /usr/share/cosmic -maxdepth 1 -type d -name 'com.system76.CosmicThemeBundle.*.Package' | wc -l)"
+if (( bundle_count < 16 )); then
+    echo "ASSERT FAILED: Expected at least 16 COSMIC theme bundles, found ${bundle_count}." >&2
+    FAIL=1
+fi
+
+XKB_DEFAULT="/usr/share/cosmic/com.system76.CosmicComp/v1/xkb_config"
+if [[ ! -f "${XKB_DEFAULT}" ]]; then
+    echo "ASSERT FAILED: ${XKB_DEFAULT} is missing." >&2
+    FAIL=1
+elif ! grep -q 'layout: "us"' "${XKB_DEFAULT}"; then
+    echo "ASSERT FAILED: ${XKB_DEFAULT} does not set layout: \"us\"." >&2
+    FAIL=1
 fi
 
 echo "Checking os-release branding..."

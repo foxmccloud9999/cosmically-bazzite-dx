@@ -1,0 +1,13 @@
+[Unit]
+Description=Install preconfigured system Flatpaks
+After=network-online.target bazzite-flatpak-manager.service
+Wants=network-online.target bazzite-flatpak-manager.service
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/flatpak preinstall --system --assumeyes --noninteractive
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

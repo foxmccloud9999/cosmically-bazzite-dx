@@ -97,6 +97,13 @@ CANDIDATE_PATTERNS=(
     kdebugsettings
     kjournald
     'akonadi*'
+    # Handheld / Game Mode packages (keep terra-gamescope for desktop per-game launches).
+    'gamescope-session*'
+    opengamepadui
+    steamdeck-kde-presets
+    steamdeck-dsp
+    jupiter-fan-control
+    jupiter-hw-support-btrfs
 )
 
 # Collect exact installed package names matching the candidate patterns.
@@ -130,5 +137,13 @@ rm -f /usr/share/wayland-sessions/plasma*.desktop \
       /etc/sddm.conf.d/* \
       /etc/plasmalogin.conf \
       /etc/plasmalogin.conf.d/* 2>/dev/null || true
+
+# Remove unowned nested gamescope/desktop launchers and any leftover handheld session files.
+rm -rf /usr/share/applications/gamemode-nested.desktop \
+       /usr/bin/gamemode-nested \
+       /usr/bin/steamos-nested-desktop \
+       /usr/share/applications/steam/steamos-nested-desktop \
+       /usr/share/wayland-sessions/gamescope-session*.desktop \
+       /etc/skel/Desktop/Return.desktop 2>/dev/null || true
 
 echo "--- [01] KDE strip complete ---"

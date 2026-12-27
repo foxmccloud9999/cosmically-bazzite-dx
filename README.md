@@ -12,7 +12,10 @@ A clean, general-purpose Universal Blue (`bootc`) OCI image that combines **Bazz
 Each image:
 - Tracks upstream `:stable` Bazzite DX (preserving `ID=bazzite` and `ID_LIKE=fedora` in `/usr/lib/os-release` so upstream Bazzite scripts continue working).
 - Strips KDE Plasma, KWin, Plasma Login Manager / SDDM, Discover, KDE portals/KWallet, KDE GUI apps, and orphaned KDE dependencies (`qt6-qtwebengine`, `mariadb-server`, `oxygen-cursor-themes`, `kdebugsettings`, `kjournald`) while leaving shared Qt/Bazzite libraries (`bazzite-updater`, `breeze-icon-theme`, etc.) needed by gaming/DX tools intact.
+- Strips handheld-only components (`gamescope-session*`, `opengamepadui`, Steam Deck `jupiter-*`/`steamdeck-*` packages, and nested gamemode/desktop launchers) for a desktop-only image while keeping desktop `gamescope`, `mangohud`, `steam`, and `lutris`.
 - Installs Fedora's official `cosmic-desktop` group (excluding `cosmic-store` so Bazzite's `bazaar` remains the sole software store, matching upstream Bazzite on KDE/GNOME) plus `cosmic-greeter`, `xdg-desktop-portal-cosmic`, `xdg-desktop-portal-gtk`, `pam_oo7` (COSMIC's Secret Service keyring), and `gvfs` plumbing. (Using `cosmic-desktop` instead of the full `cosmic-desktop-environment` meta-group avoids conflicts with Bazzite DX's Terra-packaged `wireplumber`/`bluez-cups` and codec setup.)
+- Preinstalls Firefox (`org.mozilla.firefox`) from Flathub on first boot via `/usr/share/flatpak/preinstall.d/` (`cosmically-bazzite-flatpak-preinstall.service`, non-blocking), and pins Bazaar (`io.github.kolunmi.Bazaar`) in place of COSMIC Store on the default COSMIC dock.
+- Bundles upstream `pop-os/cosmic-theme-bundles` (COSMIC 1.12 built-in themes, wallpapers, and `Universe` icon themes not yet packaged in Fedora 45), fixes Fedora's `CosmicBackground` default RON config (`#true` typo) to point at `system76-cosmic-dark.png`, and ships a default `us` `xkb_config` so `cosmic-greeter`'s keyboard layout picker is populated on first boot.
 - Applies light branding (`PRETTY_NAME`, `VARIANT`, `VARIANT_ID`, `IMAGE_ID`).
 - Verifies package guardrails, session files, display manager wiring, and `bootc container lint` during every build.
 
@@ -75,7 +78,7 @@ just lint                  # Validate shell scripts (bash -n, shellcheck if inst
 just build standard        # Build localhost/cosmically-bazzite-dx:stable
 just build nvidia          # Build localhost/cosmically-bazzite-dx-nvidia:stable
 just build-all             # Build both variants
-just build-qcow2 standard  # Build output/qcow2/disk.qcow2 via bootc-image-builder
+just build-qcow2 standard  # Build output/qcow2/disk.qcow2 via bootc install to-disk --via-loopback
 just build-iso standard    # Build output/bootiso/install.iso via bootc-image-builder
 just run-vm-qcow2          # Boot the QCOW2 VM in QEMU/KVM
 ```
@@ -93,7 +96,9 @@ podman build \
   .
 ```
 
-> **Warning:** `disk_config/disk.toml` creates a `test`/`test` wheel user for local VM testing only. Do not use it for production or shared images.
+> **Notes:**
+> - `just build-qcow2` builds `output/qcow2/disk.qcow2` directly with `bootc install to-disk --via-loopback` and injects a local-only first-boot systemd unit that provisions `test`/`test` (`wheel`) before `cosmic-greeter` starts (override with `vm_user` / `vm_pass`; never baked into the OCI image). It reads from rootful Podman storage (`/var/lib/containers/storage`) and automatically passes `--disable-selinux` when run from non-SELinux hosts such as Pop!_OS or Ubuntu.
+> - `disk_config/disk.toml` creates a `test`/`test` wheel user for local `bootc-image-builder` VM testing only. Do not use it for production or shared images.
 
 ## License
 
