@@ -104,6 +104,133 @@ CANDIDATE_PATTERNS=(
     steamdeck-dsp
     jupiter-fan-control
     jupiter-hw-support-btrfs
+    # Audited Plasma / KRunner / KDE daemons & helpers (zero non-KDE runtime dependents).
+    plasma5support
+    libplasma
+    plasma-union
+    plasma-milou
+    'plasma-activities*'
+    aurorae
+    kdecoration
+    layer-shell-qt
+    kglobalacceld
+    knighttime
+    ksystemstats
+    'libksysguard*'
+    libkscreen
+    kunifiedpush
+    kdesu
+    'keditbookmarks*'
+    'krunner*'
+    flatpak-kcm
+    rom-properties-kf6
+    ffmpegthumbs
+    kdegraphics-mobipocket
+    kdnssd
+    'audiocd-kio*'
+    'libkcddb*'
+    libkdcraw
+    libkexiv2-qt6
+    libkgapi
+    'kio-*'
+    # Orphaned KF6 frameworks (keeping the subset needed by bazzite-updater, cutecosmic-qt6, qt6ct, qt5ct).
+    kf6-ktexteditor
+    kf6-kio-doc
+    kf6-kio-core
+    kf6-kio-core-libs
+    kf6-kio-widgets
+    kf6-kio-widgets-libs
+    kf6-kio-file-widgets
+    kf6-kio-gui
+    kf6-kunitconversion
+    kf6-kimageformats
+    kf6-kxmlgui
+    kf6-knewstuff
+    kf6-syntax-highlighting
+    kf6-purpose
+    kf6-solid
+    kf6-kdoctools
+    'kf6-kwallet*'
+    kf6-networkmanager-qt
+    'kf6-baloo*'
+    baloo-widgets
+    kf6-kfilemetadata
+    kf6-kcalendarcore
+    kf6-ktextwidgets
+    kf6-kconfigwidgets
+    kf6-kcmutils
+    kf6-kcontacts
+    kf6-bluez-qt
+    kf6-kuserfeedback
+    kf6-ktexttemplate
+    kf6-modemmanager-qt
+    kf6-kdeclarative
+    kf6-attica
+    kf6-kcodecs
+    kf6-kservice
+    kf6-kpackage
+    kf6-syndication
+    kf6-kpeople
+    kf6-ksvg
+    kf6-kjobwidgets
+    kf6-kitemmodels
+    kf6-kbookmarks
+    kf6-kparts
+    kf6-krunner
+    kf6-kauth
+    kf6-kitemviews
+    kf6-kcompletion
+    kf6-kstatusnotifieritem
+    kf6-kdesu
+    kf6-prison
+    kf6-kdnssd
+    kf6-knotifyconfig
+    'kf6-frameworkintegration*'
+    kf6-kded
+    'kf6-kidletime*'
+    kf6-sonnet-hunspell
+    # Orphaned KDE themes / sounds / backgrounds.
+    oxygen-icon-theme
+    oxygen-sounds
+    ocean-sound-theme
+    f45-backgrounds-kde
+    desktop-backgrounds-kde
+    # Orphaned Phonon / VLC / QCA / QCoro / PulseAudio-Qt / KDE Online Accounts (do NOT touch accountsservice*).
+    'phonon*'
+    vlc-libs
+    'vlc-plugin*'
+    'qca-qt6*'
+    qcoro-qt6
+    pulseaudio-qt-qt6
+    accounts-qml-module-qt6
+    'kaccounts-*'
+    libaccounts-qt6
+    libaccounts-glib
+    signon
+    signon-plugin-oauth2
+    signon-kwallet-extension
+    # Orphaned MariaDB (Akonadi leftover).
+    mariadb
+    mariadb-errmsg
+    mariadb-common
+    'mariadb-connector-c*'
+    # Orphaned Qt6 modules (keeping qt6-qtwayland, qt6-qtbase*, qt6-qtdeclarative, qt6-qtsvg, etc.).
+    qt6-qtpdf
+    qt6-qttranslations
+    qt6-qtquick3d
+    qt6-qtshadertools
+    qt6-qtvirtualkeyboard
+    qt6-qtmultimedia
+    qt6-qtgraphs
+    qt6-qtlocation
+    qt6-qt5compat
+    qt6-qtconnectivity
+    'qt6-qttools*'
+    qt6-qtwebchannel
+    'qt6-qtspeech*'
+    qt6-qtwebsockets
+    qt6-qtquicktimeline
+    qt6-qtbase-mysql
 )
 
 # Collect exact installed package names matching the candidate patterns.
@@ -138,10 +265,11 @@ rm -f /usr/share/wayland-sessions/plasma*.desktop \
       /etc/plasmalogin.conf \
       /etc/plasmalogin.conf.d/* 2>/dev/null || true
 
-# Remove unowned nested gamescope/desktop launchers and any leftover handheld session files.
+# Remove unowned nested gamescope/desktop launchers and any leftover handheld session/binary files.
 rm -rf /usr/share/applications/gamemode-nested.desktop \
        /usr/bin/gamemode-nested \
        /usr/bin/steamos-nested-desktop \
+       /usr/bin/kde-ptyxis \
        /usr/share/applications/steam/steamos-nested-desktop \
        /usr/share/wayland-sessions/gamescope-session*.desktop \
        /etc/skel/Desktop/Return.desktop 2>/dev/null || true

@@ -8,8 +8,9 @@ echo "--- [02] Installing COSMIC desktop environment from official Fedora repos 
 # environment group) avoids pulling in Fedora wireplumber/bluez-cups/firefox packages
 # that conflict with Bazzite DX's Terra packages and codecs.
 # Exclude cosmic-store so Bazzite's Bazaar remains the single software store
-# (matching upstream Bazzite on KDE and GNOME).
-dnf5 group install -y --setopt=install_weak_deps=True --exclude=cosmic-store cosmic-desktop
+# (matching upstream Bazzite on KDE and GNOME), and exclude plasma-breeze-qt6
+# (a weak dep that otherwise pulls back kf6-frameworkintegration and kf6-knewstuff).
+dnf5 group install -y --setopt=install_weak_deps=True --exclude=cosmic-store,plasma-breeze-qt6,plasma-breeze-common cosmic-desktop
 
 # Ensure essential COSMIC greeter, portal, and GVFS plumbing are present.
 # Note: Fedora 45's cosmic-desktop group installs pam_oo7 as COSMIC's native

@@ -76,6 +76,21 @@ STRIPPED_KDE=(
     steamdeck-dsp
     jupiter-fan-control
     jupiter-hw-support-btrfs
+    kf6-kwallet
+    kf6-kded
+    kf6-ktexteditor
+    kf6-baloo-file
+    kunifiedpush
+    ksystemstats
+    libksysguard
+    libkscreen
+    kdesu
+    krunner-bazaar
+    knighttime
+    oxygen-icon-theme
+    vlc-libs
+    mariadb
+    qt6-qtpdf
 )
 for pkg in "${STRIPPED_KDE[@]}"; do
     assert_absent "${pkg}"
@@ -94,6 +109,11 @@ REQUIRED_CORE=(
     bazzite-portal
     bazaar
     docker-ce
+    qt6-qtwayland
+    qt6ct
+    cutecosmic-qt6
+    accountsservice
+    btrfs-assistant
 )
 for pkg in "${REQUIRED_CORE[@]}"; do
     assert_installed "${pkg}"
@@ -122,10 +142,20 @@ done
 for f in /usr/share/applications/gamemode-nested.desktop \
          /usr/bin/gamemode-nested \
          /usr/bin/steamos-nested-desktop \
+         /usr/bin/kde-ptyxis \
          /usr/share/applications/steam/steamos-nested-desktop/steamos-nested-desktop.desktop \
+         /etc/xdg/autostart/baloo_file.desktop \
+         /etc/xdg/autostart/org.kde.kunifiedpush-distributor.desktop \
          /usr/share/ublue-os/announcements/fcitx5-flatpak.msg.json; do
     if [[ -e "${f}" ]]; then
         echo "ASSERT FAILED: Removed file still exists: ${f}" >&2
+        FAIL=1
+    fi
+done
+
+for f in /usr/share/applications/org.kde.*.desktop; do
+    if [[ -e "${f}" ]]; then
+        echo "ASSERT FAILED: Leftover KDE desktop entry exists: ${f}" >&2
         FAIL=1
     fi
 done
