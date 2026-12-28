@@ -146,4 +146,7 @@ rm -rf /usr/share/applications/gamemode-nested.desktop \
        /usr/share/wayland-sessions/gamescope-session*.desktop \
        /etc/skel/Desktop/Return.desktop 2>/dev/null || true
 
+# Remove irrelevant upstream Fcitx5 migration announcement (cosmically-bazzite-dx never shipped Fcitx5).
+rm -f /usr/share/ublue-os/announcements/fcitx5-flatpak.msg.json
+
 echo "--- [01] KDE strip complete ---"

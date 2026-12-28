@@ -122,9 +122,10 @@ done
 for f in /usr/share/applications/gamemode-nested.desktop \
          /usr/bin/gamemode-nested \
          /usr/bin/steamos-nested-desktop \
-         /usr/share/applications/steam/steamos-nested-desktop/steamos-nested-desktop.desktop; do
+         /usr/share/applications/steam/steamos-nested-desktop/steamos-nested-desktop.desktop \
+         /usr/share/ublue-os/announcements/fcitx5-flatpak.msg.json; do
     if [[ -e "${f}" ]]; then
-        echo "ASSERT FAILED: Leftover nested launcher exists: ${f}" >&2
+        echo "ASSERT FAILED: Removed file still exists: ${f}" >&2
         FAIL=1
     fi
 done
