@@ -47,6 +47,21 @@ build variant="standard" tag=default_tag:
 # Build both standard and nvidia variants
 build-all tag=default_tag: (build "standard" tag) (build "nvidia" tag)
 
+# Rechunk a locally built image with CoreOS chunkah to strip whiteouts and minimize update deltas
+rechunk variant="standard" tag=default_tag max_layers="96":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{ variant }}" in
+        standard) image_name="cosmically-bazzite-dx" ;;
+        nvidia)   image_name="cosmically-bazzite-dx-nvidia" ;;
+        *)
+            echo "Unknown variant: {{ variant }} (expected 'standard' or 'nvidia')" >&2
+            exit 1
+            ;;
+    esac
+    podman tag "localhost/${image_name}:{{ tag }}" "localhost/${image_name}:raw"
+    ./build_files/rechunk.sh "localhost/${image_name}:raw" "localhost/${image_name}:{{ tag }}" "{{ max_layers }}"
+
 # Build a local QCOW2 VM disk image via `bootc install to-disk --via-loopback`
 # (bypasses bootc-image-builder/osbuild issues on Linux 7.0+ kernels; provisions local-only VM user on first boot)
 build-qcow2 variant="standard" tag=default_tag size="30G" vm_user="test" vm_pass="test":

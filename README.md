@@ -17,7 +17,7 @@ Each image:
 - Preinstalls Firefox (`org.mozilla.firefox`) from Flathub on first boot via `/usr/share/flatpak/preinstall.d/` (`cosmically-bazzite-flatpak-preinstall.service`, non-blocking), and pins Bazaar (`io.github.kolunmi.Bazaar`) in place of COSMIC Store on the default COSMIC dock.
 - Bundles upstream `pop-os/cosmic-theme-bundles` (COSMIC 1.12 built-in themes, wallpapers, and `Universe` icon themes not yet packaged in Fedora 45), fixes Fedora's `CosmicBackground` default RON config (`#true` typo) to point at `system76-cosmic-dark.png`, and ships a default `us` `xkb_config` so `cosmic-greeter`'s keyboard layout picker is populated on first boot.
 - Applies light branding (`PRETTY_NAME`, `VARIANT`, `VARIANT_ID`, `IMAGE_ID`).
-- Verifies package guardrails, session files, display manager wiring, and `bootc container lint` during every build.
+- Verifies package guardrails, session files, display manager wiring, and `bootc container lint` during every build, and rechunks published images with CoreOS `chunkah` (up to 96 content-grouped layers) to drop whiteout bloat and minimize incremental `bootc upgrade` downloads.
 
 ## Repository Setup
 
@@ -78,6 +78,7 @@ just lint                  # Validate shell scripts (bash -n, shellcheck if inst
 just build standard        # Build localhost/cosmically-bazzite-dx:stable
 just build nvidia          # Build localhost/cosmically-bazzite-dx-nvidia:stable
 just build-all             # Build both variants
+just rechunk standard      # Rechunk localhost/cosmically-bazzite-dx:stable with chunkah
 just build-qcow2 standard  # Build output/qcow2/disk.qcow2 via bootc install to-disk --via-loopback
 just build-iso standard    # Build output/bootiso/install.iso via bootc-image-builder
 just run-vm-qcow2          # Boot the QCOW2 VM in QEMU/KVM

@@ -245,9 +245,15 @@ echo "All guardrail assertions passed."
 
 echo "Cleaning package manager caches and temp files..."
 dnf5 clean all
-rm -rf /tmp/* /var/tmp/*
+find /tmp /var/tmp -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+rm -rf /run/dnf \
+       /run/selinux-policy \
+       /var/log/dnf5.log \
+       /var/cache/libdnf5 \
+       /var/lib/dnf/repos \
+       /var/cache/ldconfig/aux-cache
 
 echo "Running bootc container lint..."
-bootc container lint
+bootc container lint --no-truncate
 
 echo "--- [04] Verification and cleanup complete ---"
