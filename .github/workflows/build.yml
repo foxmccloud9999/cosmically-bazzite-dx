@@ -108,10 +108,17 @@ jobs:
           set -euo pipefail
           IMAGE_REF="${{ steps.meta.outputs.image_ref }}"
           DATE_TAG="${{ steps.meta.outputs.date_tag }}"
-          podman push --digestfile=/tmp/digest.txt "${IMAGE_REF}:stable"
+          # Push twice so --digestfile captures the stable registry digest with zstd
+          # (workaround for containers/podman#27796, matching upstream ublue-os/bazzite).
+          for _ in 1 2; do
+            podman push \
+              --compression-format=zstd --compression-level=3 \
+              --digestfile=/tmp/digest.txt \
+              "${IMAGE_REF}:stable"
+          done
           DIGEST="$(cat /tmp/digest.txt)"
-          podman push "${IMAGE_REF}:latest"
-          podman push "${IMAGE_REF}:${DATE_TAG}"
+          podman push --compression-format=zstd --compression-level=3 "${IMAGE_REF}:latest"
+          podman push --compression-format=zstd --compression-level=3 "${IMAGE_REF}:${DATE_TAG}"
           echo "digest=${DIGEST}" >> "${GITHUB_OUTPUT}"
           echo "Pushed ${IMAGE_REF}@${DIGEST}"
 

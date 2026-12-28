@@ -8,7 +8,7 @@ fi
 
 RAW_IMAGE="$1"
 OUT_IMAGE="$2"
-MAX_LAYERS="${3:-96}"
+MAX_LAYERS="${3:-256}"
 CHUNKAH_IMAGE="${CHUNKAH_IMAGE:-quay.io/coreos/chunkah:latest@sha256:8b56578258d1d10d3e1c7b0f71a4d05317c5fde331c4f483576a1b60e65f0cea}"
 
 echo "=== Rechunking ${RAW_IMAGE} -> ${OUT_IMAGE} (max_layers=${MAX_LAYERS}) ==="

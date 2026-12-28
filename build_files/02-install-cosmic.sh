@@ -31,14 +31,19 @@ dnf5 install -y "${PLUMBING_PACKAGES[@]}"
 # Install upstream pop-os/cosmic-theme-bundles (COSMIC 1.12 built-in themes,
 # wallpapers, and Universe icon themes) since Fedora 45 has not packaged it yet.
 THEME_BUNDLES_COMMIT="c5eb213bb254737c3136c68a6dc32c64269e8c29"
+THEME_BUNDLES_MTIME="2026-12-10T16:14:16Z"
 THEME_BUNDLES_URL="https://github.com/pop-os/cosmic-theme-bundles/archive/${THEME_BUNDLES_COMMIT}.tar.gz"
 THEME_BUNDLES_TMP="$(mktemp -d)"
 echo "Installing pop-os/cosmic-theme-bundles (${THEME_BUNDLES_COMMIT})..."
 curl -fsSL "${THEME_BUNDLES_URL}" | tar -xz -C "${THEME_BUNDLES_TMP}" --strip-components=1
+COSMIC_BUNDLE_PATHS=("/usr/share/backgrounds/cosmic")
 (
     cd "${THEME_BUNDLES_TMP}/resources/default_schema"
     find * -type f -exec install -Dm0644 '{}' '/usr/share/cosmic/{}' \;
 )
+while IFS= read -r -d '' entry; do
+    COSMIC_BUNDLE_PATHS+=("/usr/share/cosmic/${entry}")
+done < <(find "${THEME_BUNDLES_TMP}/resources/default_schema" -mindepth 1 -maxdepth 1 -printf '%f\0' | sort -z)
 (
     cd "${THEME_BUNDLES_TMP}/resources/backgrounds"
     while IFS= read -r -d '' rel; do
@@ -64,6 +69,24 @@ curl -fsSL "${THEME_BUNDLES_URL}" | tar -xz -C "${THEME_BUNDLES_TMP}" --strip-co
     cd "${THEME_BUNDLES_TMP}/resources/icons"
     find * -type f -exec install -Dm0644 '{}' '/usr/share/icons/{}' \;
 )
+while IFS= read -r -d '' entry; do
+    COSMIC_BUNDLE_PATHS+=("/usr/share/icons/${entry}")
+done < <(find "${THEME_BUNDLES_TMP}/resources/icons" -mindepth 1 -maxdepth 1 -printf '%f\0' | sort -z)
+
+# Normalize mtimes and isolate static theme bundles/wallpapers into their own
+# chunkah xattr component so they do not invalidate Bazzite's ~350 MiB
+# xattr/bazzite-wallpapers layer or bloat chunkah/unclaimed.
+for bundle_path in "${COSMIC_BUNDLE_PATHS[@]}"; do
+    case "${bundle_path}" in
+        /usr/share/backgrounds|/usr/share/cosmic|/usr/share/icons)
+            echo "ERROR: Refusing to tag shared parent directory: ${bundle_path}" >&2
+            exit 1
+            ;;
+    esac
+done
+find "${COSMIC_BUNDLE_PATHS[@]}" -exec touch -h -d "${THEME_BUNDLES_MTIME}" {} +
+find "${COSMIC_BUNDLE_PATHS[@]}" -exec setfattr -h -n user.component -v "cosmic-theme-bundles" {} +
+setfattr -h -n user.update-interval -v "365" /usr/share/backgrounds/cosmic
 rm -rf "${THEME_BUNDLES_TMP}"
 
 # Fix Fedora 45's cosmic-bg default RON config (typo `filter_by_theme: #true,`)

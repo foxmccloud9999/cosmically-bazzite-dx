@@ -48,7 +48,7 @@ build variant="standard" tag=default_tag:
 build-all tag=default_tag: (build "standard" tag) (build "nvidia" tag)
 
 # Rechunk a locally built image with CoreOS chunkah to strip whiteouts and minimize update deltas
-rechunk variant="standard" tag=default_tag max_layers="96":
+rechunk variant="standard" tag=default_tag max_layers="256":
     #!/usr/bin/env bash
     set -euo pipefail
     case "{{ variant }}" in

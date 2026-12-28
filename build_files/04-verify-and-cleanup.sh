@@ -242,6 +242,13 @@ if [[ ! -d /usr/share/cosmic/com.system76.CosmicThemeBundle.cosmic-dark.Package 
     echo "ASSERT FAILED: Missing built-in COSMIC dark theme bundle." >&2
     FAIL=1
 fi
+if command -v getfattr >/dev/null 2>&1; then
+    wp_component="$(getfattr --only-values -n user.component /usr/share/backgrounds/cosmic 2>/dev/null || true)"
+    if [[ "${wp_component}" != "cosmic-theme-bundles" ]]; then
+        echo "ASSERT FAILED: Expected user.component=cosmic-theme-bundles on /usr/share/backgrounds/cosmic, got '${wp_component}'." >&2
+        FAIL=1
+    fi
+fi
 bundle_count="$(find /usr/share/cosmic -maxdepth 1 -type d -name 'com.system76.CosmicThemeBundle.*.Package' | wc -l)"
 if (( bundle_count < 16 )); then
     echo "ASSERT FAILED: Expected at least 16 COSMIC theme bundles, found ${bundle_count}." >&2
