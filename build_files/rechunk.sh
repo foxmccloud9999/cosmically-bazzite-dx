@@ -39,6 +39,7 @@ if command -v cosign >/dev/null 2>&1; then
     if cosign verify --help 2>&1 | grep -q -- '--new-bundle-format'; then
         verify_args+=(--new-bundle-format)
     fi
+    echo "Verifying ${CHUNKAH_REF}..."
     cosign verify "${verify_args[@]}" "${CHUNKAH_REF}"
 else
     echo "cosign not installed locally; skipping chunkah image signature verification."
