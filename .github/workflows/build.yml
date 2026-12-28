@@ -77,6 +77,7 @@ jobs:
             --build-arg "BASE_TAG=${{ matrix.base_tag }}" \
             --build-arg "IMAGE_NAME=${{ matrix.image_name }}" \
             --build-arg "IMAGE_VARIANT=${{ matrix.image_variant }}" \
+            --build-arg "IMAGE_VENDOR=${{ steps.meta.outputs.owner }}" \
             -t "localhost/${{ matrix.image_name }}:raw" \
             .
 

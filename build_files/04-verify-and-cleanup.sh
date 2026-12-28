@@ -146,7 +146,10 @@ for f in /usr/share/applications/gamemode-nested.desktop \
          /usr/share/applications/steam/steamos-nested-desktop/steamos-nested-desktop.desktop \
          /etc/xdg/autostart/baloo_file.desktop \
          /etc/xdg/autostart/org.kde.kunifiedpush-distributor.desktop \
-         /usr/share/ublue-os/announcements/fcitx5-flatpak.msg.json; do
+         /usr/share/ublue-os/announcements/fcitx5-flatpak.msg.json \
+         /usr/share/ublue-os/motd/tips/25-bazzite-deck.md \
+         /usr/share/ublue-os/motd/tips/30-kde.md \
+         /usr/share/ublue-os/motd/tips/sv/25-bazzite-deck.md; do
     if [[ -e "${f}" ]]; then
         echo "ASSERT FAILED: Removed file still exists: ${f}" >&2
         FAIL=1
@@ -272,6 +275,45 @@ fi
 if ! grep -q '^PRETTY_NAME="Cosmically Bazzite DX' /usr/lib/os-release; then
     echo "ASSERT FAILED: PRETTY_NAME does not start with 'Cosmically Bazzite DX'" >&2
     FAIL=1
+fi
+
+echo "Checking MOTD branding, tips, and image-info.json..."
+EXPECTED_IMAGE_NAME="${IMAGE_NAME:-cosmically-bazzite-dx}"
+if [[ ! -x /usr/libexec/ublue-motd ]]; then
+    echo "ASSERT FAILED: /usr/libexec/ublue-motd is missing or not executable." >&2
+    FAIL=1
+fi
+if [[ ! -f /usr/share/ublue-os/motd/tips/30-cosmic.md ]]; then
+    echo "ASSERT FAILED: /usr/share/ublue-os/motd/tips/30-cosmic.md is missing." >&2
+    FAIL=1
+fi
+if ! grep -q 'Welcome to Cosmically Bazzite' /usr/share/ublue-os/motd/template.md; then
+    echo "ASSERT FAILED: MOTD template does not contain 'Welcome to Cosmically Bazzite'." >&2
+    FAIL=1
+fi
+if grep -q 'issues\.bazzite\.gg' /usr/share/ublue-os/motd/template.md; then
+    echo "ASSERT FAILED: MOTD template still contains upstream issues.bazzite.gg link." >&2
+    FAIL=1
+fi
+if [[ ! -f /usr/share/ublue-os/image-info.json ]]; then
+    echo "ASSERT FAILED: /usr/share/ublue-os/image-info.json is missing." >&2
+    FAIL=1
+else
+    info_name="$(jq -r '."image-name" // empty' /usr/share/ublue-os/image-info.json)"
+    info_base="$(jq -r '."base-image-name" // empty' /usr/share/ublue-os/image-info.json)"
+    info_ref="$(jq -r '."image-ref" // empty' /usr/share/ublue-os/image-info.json)"
+    if [[ "${info_name}" != "${EXPECTED_IMAGE_NAME}" ]]; then
+        echo "ASSERT FAILED: image-info.json image-name='${info_name}', expected '${EXPECTED_IMAGE_NAME}'." >&2
+        FAIL=1
+    fi
+    if [[ "${info_base}" != "cosmic" ]]; then
+        echo "ASSERT FAILED: image-info.json base-image-name='${info_base}', expected 'cosmic'." >&2
+        FAIL=1
+    fi
+    if [[ "${info_ref}" != *"ghcr.io/"*"${EXPECTED_IMAGE_NAME}" ]]; then
+        echo "ASSERT FAILED: image-info.json image-ref='${info_ref}' does not reference ghcr.io/.../${EXPECTED_IMAGE_NAME}." >&2
+        FAIL=1
+    fi
 fi
 
 if (( FAIL != 0 )); then

@@ -4,8 +4,11 @@ set -euo pipefail
 echo "--- [03] Applying light OS branding ---"
 
 OS_RELEASE="/usr/lib/os-release"
+IMAGE_INFO="/usr/share/ublue-os/image-info.json"
 IMAGE_NAME="${IMAGE_NAME:-cosmically-bazzite-dx}"
 IMAGE_VARIANT="${IMAGE_VARIANT:-desktop}"
+IMAGE_VENDOR="${IMAGE_VENDOR:-foxmccloud9999}"
+BASE_TAG="${BASE_TAG:-stable}"
 
 if [[ ! -f "${OS_RELEASE}" ]]; then
     echo "ERROR: ${OS_RELEASE} not found." >&2
@@ -40,5 +43,38 @@ set_os_release_key "IMAGE_ID" "\"${IMAGE_NAME}\""
 
 echo "Updated ${OS_RELEASE}:"
 grep -E '^(ID|ID_LIKE|PRETTY_NAME|VARIANT|VARIANT_ID|IMAGE_ID|VERSION_ID|OSTREE_VERSION)=' "${OS_RELEASE}" || true
+
+if [[ -f "${IMAGE_INFO}" ]]; then
+    IMAGE_INFO_TMP="$(mktemp)"
+    jq \
+        --arg name "${IMAGE_NAME}" \
+        --arg vendor "${IMAGE_VENDOR}" \
+        --arg ref "ostree-image-signed:docker://ghcr.io/${IMAGE_VENDOR}/${IMAGE_NAME}" \
+        --arg tag "${BASE_TAG}" \
+        '."image-name" = $name
+         | ."image-vendor" = $vendor
+         | ."image-ref" = $ref
+         | ."image-tag" = $tag
+         | ."image-branch" = $tag
+         | ."base-image-name" = "cosmic"' \
+        "${IMAGE_INFO}" > "${IMAGE_INFO_TMP}"
+    install -Dm0644 "${IMAGE_INFO_TMP}" "${IMAGE_INFO}"
+    rm -f "${IMAGE_INFO_TMP}"
+    echo "Updated ${IMAGE_INFO}:"
+    cat "${IMAGE_INFO}"
+else
+    echo "ERROR: ${IMAGE_INFO} not found." >&2
+    exit 1
+fi
+
+# Remove upstream handheld/KDE MOTD tips replaced by our COSMIC tip set.
+rm -f \
+    /usr/share/ublue-os/motd/tips/25-bazzite-deck.md \
+    /usr/share/ublue-os/motd/tips/30-kde.md \
+    /usr/share/ublue-os/motd/tips/sv/25-bazzite-deck.md
+
+if [[ -f /usr/libexec/ublue-motd ]]; then
+    chmod 0755 /usr/libexec/ublue-motd
+fi
 
 echo "--- [03] Branding complete ---"

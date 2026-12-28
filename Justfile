@@ -41,6 +41,7 @@ build variant="standard" tag=default_tag:
         --build-arg "BASE_TAG={{ tag }}" \
         --build-arg "IMAGE_NAME=${image_name}" \
         --build-arg "IMAGE_VARIANT=${image_variant}" \
+        --build-arg "IMAGE_VENDOR={{ repo_owner }}" \
         -t "localhost/${image_name}:{{ tag }}" \
         .
 
