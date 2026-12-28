@@ -2,8 +2,9 @@ name: Build and Publish Images
 
 on:
   schedule:
-    # Weekly build every Monday at 06:00 UTC
-    - cron: '0 6 * * 1'
+    # Twice-weekly build every Monday and Thursday at 09:00 UTC
+    # (after upstream ublue-os/bazzite's Monday 04:40 UTC + bazzite-dx build cascade)
+    - cron: '0 9 * * 1,4'
   push:
     branches:
       - main

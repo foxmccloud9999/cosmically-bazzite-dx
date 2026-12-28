@@ -160,3 +160,5 @@ if command -v tput >/dev/null 2>&1 && [ -t 1 ]; then
 else
   envsubst < "${MOTD_TEMPLATE_FILE}" | TERM=dumb glow -s "${MOTD_THEME_FILE}" -
 fi
+
+printf '\n'

@@ -34,7 +34,7 @@ Each image:
 4. **Enable GHCR packages** in your repository settings (`Settings -> Actions -> General -> Workflow permissions -> Read and write permissions`), then run the **Build and Publish Images** workflow (or push to `main`).
 5. **Make published packages public** in GitHub Packages settings if you want unauthenticated `bootc switch` / `rpm-ostree rebase` pulls.
 
-Weekly builds run automatically every Monday at 06:00 UTC, and old untagged GHCR digests are pruned every Tuesday at 07:00 UTC.
+Twice-weekly builds run automatically every Monday and Thursday at 09:00 UTC, and GHCR images older than 30 days (along with orphaned signatures/digests) are pruned every Tuesday at 07:00 UTC.
 
 ## Switching / Rebasing
 
