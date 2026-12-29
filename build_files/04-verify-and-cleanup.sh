@@ -316,6 +316,11 @@ else
     fi
 fi
 
+if [[ ! -f /etc/profile.d/99-cosmic-home-pwd.sh ]]; then
+    echo "ASSERT FAILED: /etc/profile.d/99-cosmic-home-pwd.sh is missing." >&2
+    FAIL=1
+fi
+
 if (( FAIL != 0 )); then
     echo "One or more guardrail assertions failed!" >&2
     exit 1
