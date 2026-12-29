@@ -79,6 +79,8 @@ jobs:
             --build-arg "IMAGE_NAME=${{ matrix.image_name }}" \
             --build-arg "IMAGE_VARIANT=${{ matrix.image_variant }}" \
             --build-arg "IMAGE_VENDOR=${{ steps.meta.outputs.owner }}" \
+            --build-arg "BUILD_DATE=${{ steps.meta.outputs.date_tag }}" \
+            --build-arg "BUILD_RUN_NUMBER=${{ github.run_number }}" \
             -t "localhost/${{ matrix.image_name }}:raw" \
             .
 

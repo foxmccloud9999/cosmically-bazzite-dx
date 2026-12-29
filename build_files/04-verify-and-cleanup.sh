@@ -296,6 +296,10 @@ if grep -q 'issues\.bazzite\.gg' /usr/share/ublue-os/motd/template.md; then
     echo "ASSERT FAILED: MOTD template still contains upstream issues.bazzite.gg link." >&2
     FAIL=1
 fi
+if ! grep -q 'MOTD_OSTREE_VERSION' /usr/share/ublue-os/motd/template.md || ! grep -q 'MOTD_OSTREE_VERSION' /usr/share/ublue-os/motd/env.sh; then
+    echo "ASSERT FAILED: MOTD_OSTREE_VERSION missing from MOTD template.md or env.sh." >&2
+    FAIL=1
+fi
 if [[ ! -f /usr/share/ublue-os/image-info.json ]]; then
     echo "ASSERT FAILED: /usr/share/ublue-os/image-info.json is missing." >&2
     FAIL=1
@@ -313,6 +317,12 @@ else
     fi
     if [[ "${info_ref}" != *"ghcr.io/"*"${EXPECTED_IMAGE_NAME}" ]]; then
         echo "ASSERT FAILED: image-info.json image-ref='${info_ref}' does not reference ghcr.io/.../${EXPECTED_IMAGE_NAME}." >&2
+        FAIL=1
+    fi
+    os_ostree_ver="$(sed -n 's/^OSTREE_VERSION=//p' /usr/lib/os-release | tr -d "\"'" | head -n 1)"
+    info_ver="$(jq -r '.version // empty' /usr/share/ublue-os/image-info.json)"
+    if [[ -z "${os_ostree_ver}" || "${os_ostree_ver}" != "${info_ver}" ]]; then
+        echo "ASSERT FAILED: OSTREE_VERSION='${os_ostree_ver}' does not match image-info.json version='${info_ver}'." >&2
         FAIL=1
     fi
 fi

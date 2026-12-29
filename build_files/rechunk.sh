@@ -24,9 +24,11 @@ buildah unshare bash -euo pipefail -c '
     trap - EXIT
 ' bash "${RAW_IMAGE}"
 
-echo "--- [rechunk 2/6] Reading kernel version from raw image ---"
+echo "--- [rechunk 2/6] Reading kernel and image versions from raw image ---"
 KVER="$(podman run --rm "${RAW_IMAGE}" rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core)"
+IMG_VER="$(podman run --rm "${RAW_IMAGE}" sh -c "sed -n 's/^OSTREE_VERSION=//p' /usr/lib/os-release | tr -d \"'\\\"\" | head -n 1")"
 echo "kernel-core=${KVER}"
+echo "image-version=${IMG_VER}"
 
 echo "--- [rechunk 3/6] Pulling and verifying chunkah image ---"
 podman pull "${CHUNKAH_IMAGE}"
@@ -56,6 +58,11 @@ trap cleanup EXIT
 echo "--- [rechunk 4/6] Running chunkah build ---"
 podman image inspect "${RAW_IMAGE}" > "${WORK_DIR}/chunkah-config.json"
 
+version_label_args=()
+if [[ -n "${IMG_VER}" ]]; then
+    version_label_args=(--label "org.opencontainers.image.version=${IMG_VER}")
+fi
+
 podman run --rm --pull=never \
     --mount="type=image,src=${RAW_IMAGE},target=/chunkah" \
     --volume "${WORK_DIR}/chunkah-config.json:/chunkah-config.json:ro" \
@@ -67,6 +74,7 @@ podman run --rm --pull=never \
     --prune /sysroot/ \
     --prune /run/ \
     --label "ostree.linux=${KVER}" \
+    "${version_label_args[@]}" \
     --label ostree.commit- \
     --label ostree.final-diffid- \
     --config /chunkah-config.json \

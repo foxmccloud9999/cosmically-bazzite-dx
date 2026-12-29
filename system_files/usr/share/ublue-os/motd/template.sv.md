@@ -1,6 +1,7 @@
 # Välkommen till Cosmically Bazzite 󰊴
 
 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+󰓹 `${MOTD_OSTREE_VERSION}`
 󰟀 `${MOTD_GREENBOOT}`
 
 |  Kommando | Beskrivning |

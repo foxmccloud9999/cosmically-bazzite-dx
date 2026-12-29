@@ -57,9 +57,9 @@ if [[ -n "${status_json}" ]] && command -v jq >/dev/null 2>&1; then
 fi
 
 if [[ -n "${staged_ver}" ]]; then
-    body="Cosmically Bazzite ${staged_ver} is ready. Restart your computer to apply the update."
+    body="Cosmically Bazzite ${staged_ver} is ready. Click to restart, or dismiss to update later."
 else
-    body="A new Cosmically Bazzite update is ready. Restart your computer to apply it."
+    body="A new Cosmically Bazzite update is ready. Click to restart, or dismiss to update later."
 fi
 
 replace_args=()
@@ -80,6 +80,7 @@ timeout "${TIMEOUT_SECS}" stdbuf -oL notify-send \
     --app-name="System Update" \
     --icon="system-software-update" \
     --urgency="normal" \
+    --expire-time=30000 \
     --print-id \
     "${replace_args[@]}" \
     --action="reboot=Restart Now" \
@@ -94,7 +95,9 @@ fi
 
 if grep -qx "reboot" "${out_file}"; then
     if (( TEST_MODE == 1 )); then
-        echo "Restart Now clicked (test mode — not rebooting)"
+        echo "Restart clicked (test mode — would run: cosmic-osd restart)"
+    elif command -v cosmic-osd >/dev/null 2>&1; then
+        cosmic-osd restart
     else
         systemctl reboot
     fi
