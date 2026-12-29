@@ -1,0 +1,11 @@
+[Unit]
+Description=Notify immediately when a Cosmically Bazzite update is staged mid-session
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Path]
+PathChanged=/run/ostree/staged-deployment
+Unit=cosmically-bazzite-update-notify.service
+
+[Install]
+WantedBy=graphical-session.target

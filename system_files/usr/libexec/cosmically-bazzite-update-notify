@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+TEST_MODE=0
+if [[ "${1:-}" == "--test" ]]; then
+    TEST_MODE=1
+fi
+
+STAGED_FILE="${UPDATE_NOTIFY_STAGED_FILE:-/run/ostree/staged-deployment}"
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}"
+LAST_FILE="${RUNTIME_DIR}/cosmically-bazzite-update-notify.last"
+ID_FILE="${RUNTIME_DIR}/cosmically-bazzite-update-notify.id"
+COOLDOWN_SECS=60
+TIMEOUT_SECS=42900 # 11h55m: keeps the action button live until just before the 12h reminder.
+
+query_status_json() {
+    if command -v rpm-ostree >/dev/null 2>&1; then
+        rpm-ostree status --json 2>/dev/null || true
+    fi
+}
+
+status_json=""
+staged_ver=""
+
+if (( TEST_MODE == 0 )); then
+    has_staged=0
+    if [[ -e "${STAGED_FILE}" ]]; then
+        has_staged=1
+    else
+        status_json="$(query_status_json)"
+        if [[ -n "${status_json}" ]] && command -v jq >/dev/null 2>&1; then
+            if jq -e '(.deployments // [])[0] | (.booted == false and .staged == true)' <<<"${status_json}" >/dev/null 2>&1; then
+                has_staged=1
+            fi
+        fi
+    fi
+
+    if (( has_staged == 0 )); then
+        exit 0
+    fi
+
+    now="$(date +%s)"
+    if [[ -r "${LAST_FILE}" ]]; then
+        last="$(cat "${LAST_FILE}" 2>/dev/null || echo 0)"
+        if [[ "${last}" =~ ^[0-9]+$ ]] && (( now - last < COOLDOWN_SECS )); then
+            exit 0
+        fi
+    fi
+    printf '%s\n' "${now}" > "${LAST_FILE}"
+fi
+
+if [[ -z "${status_json}" ]]; then
+    status_json="$(query_status_json)"
+fi
+if [[ -n "${status_json}" ]] && command -v jq >/dev/null 2>&1; then
+    staged_ver="$(jq -r '(.deployments // [])[0] | select(.booted == false and .staged == true) | .version // empty' <<<"${status_json}" 2>/dev/null || true)"
+fi
+
+if [[ -n "${staged_ver}" ]]; then
+    body="Cosmically Bazzite ${staged_ver} is ready. Restart your computer to apply the update."
+else
+    body="A new Cosmically Bazzite update is ready. Restart your computer to apply it."
+fi
+
+replace_args=()
+if [[ -r "${ID_FILE}" ]]; then
+    prev_id="$(tr -d '[:space:]' < "${ID_FILE}" 2>/dev/null || true)"
+    if [[ "${prev_id}" =~ ^[0-9]+$ ]]; then
+        replace_args=(--replace-id="${prev_id}")
+    fi
+fi
+
+out_file="$(mktemp)"
+cleanup() {
+    rm -f "${out_file}"
+}
+trap cleanup EXIT
+
+timeout "${TIMEOUT_SECS}" stdbuf -oL notify-send \
+    --app-name="System Update" \
+    --icon="system-software-update" \
+    --urgency="normal" \
+    --print-id \
+    "${replace_args[@]}" \
+    --action="reboot=Restart Now" \
+    "Update Ready to Install" \
+    "${body}" \
+    > "${out_file}" 2>/dev/null || true
+
+first_line="$(head -n 1 "${out_file}" 2>/dev/null | tr -d '[:space:]' || true)"
+if [[ "${first_line}" =~ ^[0-9]+$ ]]; then
+    printf '%s\n' "${first_line}" > "${ID_FILE}"
+fi
+
+if grep -qx "reboot" "${out_file}"; then
+    if (( TEST_MODE == 1 )); then
+        echo "Restart Now clicked (test mode — not rebooting)"
+    else
+        systemctl reboot
+    fi
+fi

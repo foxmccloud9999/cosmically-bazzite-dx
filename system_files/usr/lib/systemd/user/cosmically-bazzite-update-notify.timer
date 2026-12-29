@@ -1,0 +1,12 @@
+[Unit]
+Description=Check for staged Cosmically Bazzite updates on login and every 12 hours
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Timer]
+OnActiveSec=15s
+OnUnitActiveSec=12h
+Unit=cosmically-bazzite-update-notify.service
+
+[Install]
+WantedBy=graphical-session.target

@@ -24,6 +24,7 @@ PLUMBING_PACKAGES=(
     gvfs-mtp
     gvfs-smb
     gvfs-fuse
+    libnotify
 )
 
 dnf5 install -y "${PLUMBING_PACKAGES[@]}"
@@ -146,6 +147,8 @@ if systemctl list-unit-files cosmic-greeter-daemon.service >/dev/null 2>&1; then
 fi
 
 systemctl enable cosmically-bazzite-flatpak-preinstall.service
+chmod 0755 /usr/libexec/cosmically-bazzite-update-notify
+systemctl --global enable cosmically-bazzite-update-notify.timer cosmically-bazzite-update-notify.path
 systemctl set-default graphical.target
 
 echo "--- [02] COSMIC installation complete ---"

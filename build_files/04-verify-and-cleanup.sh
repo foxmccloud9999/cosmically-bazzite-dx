@@ -114,6 +114,7 @@ REQUIRED_CORE=(
     cutecosmic-qt6
     accountsservice
     btrfs-assistant
+    libnotify
 )
 for pkg in "${REQUIRED_CORE[@]}"; do
     assert_installed "${pkg}"
@@ -320,6 +321,24 @@ if [[ ! -f /etc/profile.d/99-cosmic-home-pwd.sh ]]; then
     echo "ASSERT FAILED: /etc/profile.d/99-cosmic-home-pwd.sh is missing." >&2
     FAIL=1
 fi
+
+echo "Checking staged update notification wiring..."
+if [[ ! -x /usr/libexec/cosmically-bazzite-update-notify ]]; then
+    echo "ASSERT FAILED: /usr/libexec/cosmically-bazzite-update-notify is missing or not executable." >&2
+    FAIL=1
+fi
+for u in service timer path; do
+    if [[ ! -f "/usr/lib/systemd/user/cosmically-bazzite-update-notify.${u}" ]]; then
+        echo "ASSERT FAILED: Missing user unit cosmically-bazzite-update-notify.${u}" >&2
+        FAIL=1
+    fi
+done
+for u in timer path; do
+    if [[ ! -L "/etc/systemd/user/graphical-session.target.wants/cosmically-bazzite-update-notify.${u}" ]]; then
+        echo "ASSERT FAILED: cosmically-bazzite-update-notify.${u} is not globally enabled." >&2
+        FAIL=1
+    fi
+done
 
 if (( FAIL != 0 )); then
     echo "One or more guardrail assertions failed!" >&2
