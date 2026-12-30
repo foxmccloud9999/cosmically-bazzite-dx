@@ -115,6 +115,7 @@ REQUIRED_CORE=(
     accountsservice
     btrfs-assistant
     libnotify
+    conky
 )
 for pkg in "${REQUIRED_CORE[@]}"; do
     assert_installed "${pkg}"

@@ -25,6 +25,7 @@ PLUMBING_PACKAGES=(
     gvfs-smb
     gvfs-fuse
     libnotify
+    conky
 )
 
 dnf5 install -y "${PLUMBING_PACKAGES[@]}"
