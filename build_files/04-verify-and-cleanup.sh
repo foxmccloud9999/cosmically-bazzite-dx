@@ -326,6 +326,10 @@ else
         echo "ASSERT FAILED: OSTREE_VERSION='${os_ostree_ver}' does not match image-info.json version='${info_ver}'." >&2
         FAIL=1
     fi
+    if [[ -n "${os_ostree_ver}" ]] && ! grep -q "^PRETTY_NAME=\".*${os_ostree_ver}\"" /usr/lib/os-release; then
+        echo "ASSERT FAILED: PRETTY_NAME does not include OSTREE_VERSION '${os_ostree_ver}' for GRUB entries." >&2
+        FAIL=1
+    fi
 fi
 
 if [[ ! -f /etc/profile.d/99-cosmic-home-pwd.sh ]]; then

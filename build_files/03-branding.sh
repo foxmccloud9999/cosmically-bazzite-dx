@@ -26,11 +26,11 @@ fi
 IMG_VERSION_PRETTY="${BASE_TAG^} (F${IMG_VERSION})"
 
 if [[ "${IMAGE_VARIANT}" == "nvidia" ]]; then
-    PRETTY_NAME="Cosmically Bazzite DX (NVIDIA)"
+    PRETTY_NAME="Cosmically Bazzite DX (NVIDIA) ${IMG_VERSION}"
     VARIANT="COSMIC DX NVIDIA"
     VARIANT_ID="cosmic-dx-nvidia"
 else
-    PRETTY_NAME="Cosmically Bazzite DX"
+    PRETTY_NAME="Cosmically Bazzite DX ${IMG_VERSION}"
     VARIANT="COSMIC DX"
     VARIANT_ID="cosmic-dx"
 fi
@@ -46,14 +46,20 @@ set_os_release_key() {
 }
 
 # Keep ID=bazzite and ID_LIKE=fedora intact for upstream Bazzite script compatibility.
+# Embedding IMG_VERSION in PRETTY_NAME ensures GRUB BLS entries show distinct versions
+# (ostree checks !strstr(PRETTY_NAME, deployment_version), so it never duplicates).
 set_os_release_key "PRETTY_NAME" "\"${PRETTY_NAME}\""
+set_os_release_key "VERSION" "\"${IMG_VERSION} (COSMIC)\""
+set_os_release_key "VERSION_CODENAME" "\"COSMIC\""
 set_os_release_key "VARIANT" "\"${VARIANT}\""
 set_os_release_key "VARIANT_ID" "\"${VARIANT_ID}\""
 set_os_release_key "IMAGE_ID" "\"${IMAGE_NAME}\""
 set_os_release_key "OSTREE_VERSION" "'${IMG_VERSION}'"
+set_os_release_key "BUILD_ID" "\"${IMG_VERSION_PRETTY}\""
+set_os_release_key "BOOTLOADER_NAME" "\"${PRETTY_NAME}\""
 
 echo "Updated ${OS_RELEASE}:"
-grep -E '^(ID|ID_LIKE|PRETTY_NAME|VARIANT|VARIANT_ID|IMAGE_ID|VERSION_ID|OSTREE_VERSION)=' "${OS_RELEASE}" || true
+grep -E '^(ID|ID_LIKE|PRETTY_NAME|VERSION|VERSION_CODENAME|VARIANT|VARIANT_ID|IMAGE_ID|VERSION_ID|OSTREE_VERSION|BUILD_ID|BOOTLOADER_NAME)=' "${OS_RELEASE}" || true
 
 if [[ -f "${IMAGE_INFO}" ]]; then
     IMAGE_INFO_TMP="$(mktemp)"
