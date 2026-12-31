@@ -28,7 +28,14 @@ PLUMBING_PACKAGES=(
     conky
 )
 
-dnf5 install -y "${PLUMBING_PACKAGES[@]}"
+INCUS_PACKAGES=(
+    incus
+    incus-agent
+    incus-tools
+    lxc
+)
+
+dnf5 install -y "${PLUMBING_PACKAGES[@]}" "${INCUS_PACKAGES[@]}"
 
 # Install upstream pop-os/cosmic-theme-bundles (COSMIC 1.12 built-in themes,
 # wallpapers, and Universe icon themes) since Fedora 45 has not packaged it yet.
@@ -148,6 +155,11 @@ if systemctl list-unit-files cosmic-greeter-daemon.service >/dev/null 2>&1; then
 fi
 
 systemctl enable cosmically-bazzite-flatpak-preinstall.service
+for incus_unit in incus.socket incus-user.socket incus-workaround.service cosmically-bazzite-incus-subids.service; do
+    if systemctl list-unit-files "${incus_unit}" >/dev/null 2>&1; then
+        systemctl enable "${incus_unit}"
+    fi
+done
 chmod 0755 /usr/libexec/cosmically-bazzite-update-notify
 systemctl --global enable cosmically-bazzite-update-notify.timer cosmically-bazzite-update-notify.path
 systemctl set-default graphical.target

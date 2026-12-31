@@ -116,6 +116,10 @@ REQUIRED_CORE=(
     btrfs-assistant
     libnotify
     conky
+    incus
+    incus-agent
+    incus-tools
+    lxc
 )
 for pkg in "${REQUIRED_CORE[@]}"; do
     assert_installed "${pkg}"
@@ -354,6 +358,20 @@ for u in timer path; do
         FAIL=1
     fi
 done
+
+echo "Checking Incus systemd wiring..."
+if [[ ! -f /usr/lib/systemd/system/cosmically-bazzite-incus-subids.service ]]; then
+    echo "ASSERT FAILED: Missing /usr/lib/systemd/system/cosmically-bazzite-incus-subids.service" >&2
+    FAIL=1
+fi
+if [[ ! -L /etc/systemd/system/multi-user.target.wants/cosmically-bazzite-incus-subids.service ]]; then
+    echo "ASSERT FAILED: cosmically-bazzite-incus-subids.service is not enabled." >&2
+    FAIL=1
+fi
+if [[ ! -L /etc/systemd/system/sockets.target.wants/incus.socket ]]; then
+    echo "ASSERT FAILED: incus.socket is not enabled in sockets.target.wants." >&2
+    FAIL=1
+fi
 
 if (( FAIL != 0 )); then
     echo "One or more guardrail assertions failed!" >&2

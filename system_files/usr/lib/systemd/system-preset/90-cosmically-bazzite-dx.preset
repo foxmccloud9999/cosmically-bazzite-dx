@@ -3,3 +3,7 @@ disable sddm.service
 enable cosmic-greeter.service
 enable cosmic-greeter-daemon.service
 enable cosmically-bazzite-flatpak-preinstall.service
+enable incus.socket
+enable incus-user.socket
+enable incus-workaround.service
+enable cosmically-bazzite-incus-subids.service

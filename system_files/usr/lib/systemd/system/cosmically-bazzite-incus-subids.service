@@ -1,0 +1,12 @@
+[Unit]
+Description=Ensure root subordinate UID/GID ranges exist for Incus
+Before=incus.service incus.socket incus-user.socket
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -eu -c 'for f in /etc/subuid /etc/subgid; do touch "$f"; grep -q "^root:" "$f" || echo "root:1000000:1000000000" >> "$f"; done'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
