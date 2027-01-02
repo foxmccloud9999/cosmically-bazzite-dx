@@ -116,6 +116,7 @@ REQUIRED_CORE=(
     btrfs-assistant
     libnotify
     conky
+    wlopm
     incus
     incus-agent
     incus-tools

@@ -26,6 +26,7 @@ PLUMBING_PACKAGES=(
     gvfs-fuse
     libnotify
     conky
+    wlopm
 )
 
 INCUS_PACKAGES=(
